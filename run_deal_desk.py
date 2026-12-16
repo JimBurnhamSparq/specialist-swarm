@@ -13,6 +13,7 @@ Usage:
 
 import os
 from pathlib import Path
+from typing import Optional
 
 from anthropic import Anthropic
 
@@ -34,6 +35,21 @@ def load_inputs_as_context() -> str:
         print(f"  including {path.name}")
         blocks.append(f"=====  DOCUMENT: {path.name}  =====\n{path.read_text()}")
     return "\n\n".join(blocks)
+
+
+def extract_verdict(event) -> Optional[str]:
+    """Return e.g. 'VERDICT: COUNTER' if a thread reply contains a verdict line."""
+    content = getattr(event, "content", None)
+    if isinstance(content, str):
+        texts = [content]
+    else:
+        texts = [getattr(b, "text", "") or "" for b in (content or [])]
+    for line in "\n".join(texts).splitlines():
+        # Strip markdown emphasis in case the model bolds the line.
+        line = line.strip().strip("*_ ").strip()
+        if line.upper().startswith("VERDICT:"):
+            return line
+    return None
 
 
 def main() -> None:
@@ -62,20 +78,22 @@ def main() -> None:
     session = client.beta.sessions.create(
         agent=coordinator_id,
         environment_id=environment_id,
-        title="Deal Desk — Acme Corp RFP",
+        title="Deal Desk Shark Tank — Acme Corp RFP",
     )
     Path(".last_session_id").write_text(session.id)
 
     user_message = (
-        "An RFP has just landed. Please run the standard Deal Desk process:\n"
-        "1. Read the RFP yourself.\n"
-        "2. Delegate to all four specialists in parallel.\n"
-        "3. Synthesise their replies.\n"
-        "4. Produce the final proposal response as a branded Word document "
-        "if you have access to a docx skill; otherwise output the response "
-        "as a structured markdown document.\n\n"
-        "Specialists have their own skills attached for their respective "
-        "domains. Move fast — the RFP deadline is real.\n\n"
+        "An RFP has just landed. Run the Tank:\n"
+        "1. THE PITCH: read the RFP yourself.\n"
+        "2. THE ROUND: delegate to all four Sharks in a single step, in "
+        "parallel, and collect their IN / OUT / COUNTER verdicts.\n"
+        "3. THE TALLY and THE NEGOTIATION: decide GO / CONDITIONAL GO / "
+        "NO-BID and resolve any conflicting counters.\n"
+        "4. THE DOCUMENT: produce the final response as a branded Word "
+        "document with the Shark scorecard, if you have access to a docx "
+        "skill; otherwise output a structured markdown document.\n\n"
+        "The Sharks have their own skills attached for their domains. Move "
+        "fast — the RFP deadline is real.\n\n"
         f"{context}"
     )
 
@@ -101,7 +119,13 @@ def main() -> None:
                 name = getattr(event, "agent_name", "?")
                 print(f"  [thread running]   {name}", flush=True)
             elif t == "agent.thread_message_received":
-                print(f"  [reply ←]          {event.from_agent_name}", flush=True)
+                # Surface the Shark's verdict live: each Shark opens its reply
+                # with "VERDICT: IN|OUT|COUNTER" (see create_specialists.py).
+                # Event content shape is read defensively; if it's absent we
+                # just print the reply marker as before.
+                verdict = extract_verdict(event)
+                suffix = f"  ->  {verdict}" if verdict else ""
+                print(f"  [reply ←]          {event.from_agent_name}{suffix}", flush=True)
             elif t == "agent.thread_message_sent":
                 print(f"  [delegate →]       {event.to_agent_name}", flush=True)
             elif t == "agent.message":
