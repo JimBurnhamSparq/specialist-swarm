@@ -1,6 +1,9 @@
 """
 Upload each skill in skills/ via the Skills API and attach to the right
-specialist agent.
+agent(s): domain skills go to their specialist, and shark-tank-voice goes to
+the coordinator and every Shark. Run this AFTER create_coordinator.py (and
+after stretch_critic_subagent.py if you use it); agents that don't exist yet
+are skipped, and re-running is safe.
 
 Uses `files_from_dir` (from anthropic.lib) to package the skill directory.
 Each skill bundle must contain a SKILL.md at its root with proper YAML
@@ -18,11 +21,16 @@ from anthropic import Anthropic
 from anthropic.lib import files_from_dir
 
 
-# Map skill directory name → specialist key that should get it
-SKILL_TO_SPECIALIST = {
-    "pricing-playbook": "pricing",
-    "legal-checklist":  "legal",
-    "competitive-intel": "competitive",
+# Map skill directory name → agent keys that should get it. A key is either a
+# specialist key from .specialist_ids.json (the Skeptic is "critic", present
+# only after stretch_critic_subagent.py) or "coordinator" (.coordinator_id).
+# shark-tank-voice is shared so the whole panel speaks in one voice.
+SKILL_TO_AGENTS = {
+    "pricing-playbook": ["pricing"],
+    "legal-checklist":  ["legal"],
+    "competitive-intel": ["competitive"],
+    "shark-tank-voice": ["coordinator", "pricing", "legal", "technical_fit",
+                         "competitive", "critic"],
 }
 
 
@@ -50,7 +58,14 @@ def main() -> None:
 
     uploaded: dict[str, str] = {}
 
-    for skill_name, specialist_key in SKILL_TO_SPECIALIST.items():
+    # Resolve agent keys to IDs. The coordinator and critic may not exist yet
+    # depending on run order; those are skipped with a note, not an error.
+    agent_ids = dict(specialist_ids)
+    coordinator_path = Path(".coordinator_id")
+    if coordinator_path.exists():
+        agent_ids["coordinator"] = coordinator_path.read_text().strip()
+
+    for skill_name, agent_keys in SKILL_TO_AGENTS.items():
         skill_dir = Path("skills") / skill_name
         if not (skill_dir / "SKILL.md").exists():
             print(f"  Skipping {skill_name} — no SKILL.md found")
@@ -72,29 +87,36 @@ def main() -> None:
             uploaded[skill_name] = skill.id
             print(f"  -> {skill.id}")
 
-        # 2. Attach to the matching specialist by updating its skills array
-        specialist_id = specialist_ids[specialist_key]
+        # 2. Attach to each target agent by updating its skills array
         skill_id = uploaded[skill_name]
-        print(f"  attaching to specialist `{specialist_key}` ({specialist_id})...")
+        for agent_key in agent_keys:
+            agent_id = agent_ids.get(agent_key)
+            if not agent_id:
+                print(f"  skipping `{agent_key}` — not created yet "
+                      f"(re-run upload_skills.py after creating it)")
+                continue
+            print(f"  attaching to `{agent_key}` ({agent_id})...")
 
-        current = client.beta.agents.retrieve(specialist_id)
-        # Avoid duplicate attachment on re-run
-        already_attached = any(
-            s.get("skill_id") == skill_id for s in (current.skills or [])
-        )
-        if already_attached:
-            print(f"  already attached ✓ (skipping)")
-            continue
+            current = client.beta.agents.retrieve(agent_id)
+            # Avoid duplicate attachment on re-run. `continue` here moves on
+            # to the next agent, not the next skill. Existing entries (e.g. the
+            # coordinator's docx skill) are preserved because we append.
+            already_attached = any(
+                s.get("skill_id") == skill_id for s in (current.skills or [])
+            )
+            if already_attached:
+                print(f"  already attached ✓ (skipping)")
+                continue
 
-        new_skills = list(current.skills or []) + [
-            {"type": "custom", "skill_id": skill_id, "version": "latest"}
-        ]
-        client.beta.agents.update(
-            specialist_id,
-            version=current.version,
-            skills=new_skills,
-        )
-        print(f"  attached ✓")
+            new_skills = list(current.skills or []) + [
+                {"type": "custom", "skill_id": skill_id, "version": "latest"}
+            ]
+            client.beta.agents.update(
+                agent_id,
+                version=current.version,
+                skills=new_skills,
+            )
+            print(f"  attached ✓")
 
     Path(".skill_ids.json").write_text(json.dumps(uploaded, indent=2))
     print(f"\nUploaded {len(uploaded)} skills and attached them to specialists.")
