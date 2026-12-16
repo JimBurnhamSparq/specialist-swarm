@@ -35,7 +35,7 @@ Three cards in [`scenario-cards.md`](./scenario-cards.md). Each gives you a coor
 
    Model IDs can be overridden if your workspace lacks the defaults: `COORDINATOR_MODEL`, `SPECIALIST_MODEL`, `ANALYST_MODEL`.
 
-   **Optional: the Legal vote.** Run `python stretch_legal_vote.py` after the coordinator exists. It adds three Legal voters (conservative, balanced, aggressive) who vote ACCEPT / COUNTER / REJECT on the two most contested clauses; the Host takes a 2-of-3 majority, and the Risk Shark's walk-away is a veto.
+   **Optional: the Legal vote.** Run `python stretch_legal_vote.py` after the coordinator exists. It adds three Legal voters (conservative, balanced, aggressive) who vote ACCEPT / COUNTER / REJECT on the two most contested clauses; the Host takes a 2-of-3 majority, and every Shark's walk-away is a veto.
 
 3. **Upload the skills.** Run `python upload_skills.py` (after the coordinator exists, and after `stretch_critic_subagent.py` if you use the Skeptic). This packages the custom skills in `skills/` and uploads them via the Skills API. Each specialist gets the skill that matches its domain, and the `shark-tank-voice` skill goes to the coordinator and every Shark. Agents that don't exist yet are skipped; re-running is safe. (Technical Fit has no domain skill: `product-overview.md` is inlined into the run message instead.)
 

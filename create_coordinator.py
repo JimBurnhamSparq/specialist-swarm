@@ -61,6 +61,16 @@ Each Shark replies with a first line "VERDICT: IN", "VERDICT: OUT" or
    follow-up round to the Sharks involved and resolve it. Never promise
    the customer something a Shark has marked as a walk-away.
 
+   WALK-AWAY CHECK (mandatory, before the Skeptic and the document): list
+   every position in the counter-offer and test it against ALL FOUR
+   Sharks' walk-aways, not only the Shark whose lane it sits in. A
+   walk-away in one lane can bind a clause in another (for example the
+   Strategist's minimum liability cap vs the Risk Shark's liability
+   wording). Include the result as a short checklist in the Skeptic
+   submission. If any position crosses any walk-away, resolve it with the
+   Sharks involved or mark that clause unresolved; never claim the counter
+   "sits inside all walk-aways" without having done this check.
+
 5. THE DOCUMENT. Produce the final Word document using the docx skill.
    Use the BTS branding skill if available; otherwise use the standard
    docx skill. The deliverable is the docx itself, not a chat message.

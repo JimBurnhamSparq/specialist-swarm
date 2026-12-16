@@ -1,0 +1,14 @@
+# Per-run state written by the setup scripts (workspace-specific IDs)
+.coordinator_id
+.environment_id
+.last_session_id
+.skill_ids.json
+.specialist_ids.json
+
+# Generated deliverables and transcripts
+outputs/
+
+# Secrets and Python cruft
+.env
+__pycache__/
+*.pyc

@@ -36,6 +36,13 @@ SKILL_TO_AGENTS = {
 }
 
 
+def skill_to_dict(skill) -> dict:
+    """Convert a skill from agents.retrieve (dict or pydantic model) to a dict."""
+    if isinstance(skill, dict):
+        return skill
+    return skill.model_dump(exclude_none=True)
+
+
 def main() -> None:
     if not os.environ.get("ANTHROPIC_API_KEY"):
         raise SystemExit("Set ANTHROPIC_API_KEY before running.")
@@ -103,14 +110,16 @@ def main() -> None:
             # Avoid duplicate attachment on re-run. `continue` here moves on
             # to the next agent, not the next skill. Existing entries (e.g. the
             # coordinator's docx skill) are preserved because we append.
-            already_attached = any(
-                s.get("skill_id") == skill_id for s in (current.skills or [])
-            )
+            # agents.retrieve returns skills as typed objects, not dicts, so
+            # normalise them first (this crashed on the coordinator, which
+            # already carries the Anthropic docx skill).
+            existing = [skill_to_dict(s) for s in (current.skills or [])]
+            already_attached = any(s.get("skill_id") == skill_id for s in existing)
             if already_attached:
                 print(f"  already attached ✓ (skipping)")
                 continue
 
-            new_skills = list(current.skills or []) + [
+            new_skills = existing + [
                 {"type": "custom", "skill_id": skill_id, "version": "latest"}
             ]
             client.beta.agents.update(
