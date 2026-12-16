@@ -49,7 +49,11 @@ def main() -> None:
     coordinator_id = Path(".coordinator_id").read_text().strip()
     environment_id = Path(".environment_id").read_text().strip()
 
-    client = Anthropic()
+    # Beta header is required for the managed-agents / sessions endpoints,
+    # same as the other scripts in this repo.
+    client = Anthropic(
+        default_headers={"anthropic-beta": "managed-agents-2026-04-01"},
+    )
 
     print("Loading RFP + supporting docs...")
     context = load_inputs_as_context()

@@ -16,7 +16,7 @@ You're going to build exactly that, in 60 minutes, around a Deal Desk scenario. 
 You need a workspace API key on the Console (multi-agent is currently in research preview — your workspace may need to be granted access).
 
 ```bash
-cd 03-specialist-swarm
+cd specialist-swarm
 pip install -r requirements.txt
 export ANTHROPIC_API_KEY="sk-ant-..."
 ```
@@ -27,11 +27,15 @@ Three cards in [`scenario-cards.md`](./scenario-cards.md). Each gives you a coor
 
 ## Core build (25 min)
 
+0. **Create the environment.** Run `python setup_environment.py`. This saves `.environment_id`, which `run_deal_desk.py` needs.
+
 1. **Create the specialists.** Run `python create_specialists.py`. This creates 3-4 sub-agents (Pricing, Legal, Technical Fit, Competitive) and saves their IDs to `.specialist_ids.json`.
 
-2. **Create the coordinator.** Run `python create_coordinator.py`. This creates the coordinator agent with `multiagent: coordinator` config, listing the specialists in its callable roster.
+2. **Upload the skills.** Run `python upload_skills.py`. This packages the custom skills in `skills/` and uploads them via the Skills API. Each specialist gets the skill that matches its domain. (Technical Fit has no skill: `product-overview.md` is inlined into the run message instead.)
 
-3. **Upload the skills.** Run `python upload_skills.py`. This packages the custom skills in `skills/` and uploads them via the Skills API. Each specialist gets the skill that matches its domain.
+3. **Create the coordinator.** Run `python create_coordinator.py`. This creates the coordinator agent with `multiagent: coordinator` config, listing the specialists in its callable roster, and attaches Anthropic's pre-built `docx` skill so it can produce the Word document.
+
+   Model IDs can be overridden if your workspace lacks the defaults: `COORDINATOR_MODEL`, `SPECIALIST_MODEL`, `ANALYST_MODEL`.
 
 4. **Run the deal.** Run `python run_deal_desk.py`. This:
    - Uploads the synthetic RFP (`synthetic-data/rfp-acme-corp.md`) as a file
@@ -67,6 +71,7 @@ Narrate the events stream while it runs. The room will get it.
 ├── scenario-cards.md
 ├── stretch-goals.md
 ├── requirements.txt
+├── setup_environment.py           (creates the cloud environment)
 ├── create_specialists.py          (creates the sub-agents)
 ├── create_coordinator.py          (creates the coordinator)
 ├── upload_skills.py               (uploads custom skills via Skills API)

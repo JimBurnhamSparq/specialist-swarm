@@ -24,7 +24,9 @@ def main() -> None:
         print("(remove .environment_id if you want to provision a new one)")
         return
 
-    client = Anthropic()
+    client = Anthropic(
+        default_headers={"anthropic-beta": "managed-agents-2026-04-01"},
+    )
     environment = client.beta.environments.create(
         name="specialist-swarm-env",
         config={

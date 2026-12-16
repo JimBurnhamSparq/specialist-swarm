@@ -35,7 +35,10 @@ def main() -> None:
         raise SystemExit("Run create_specialists.py first.")
     specialist_ids = json.loads(specialist_ids_path.read_text())
 
-    client = Anthropic()
+    # agents.retrieve/update below need the managed-agents beta header.
+    client = Anthropic(
+        default_headers={"anthropic-beta": "managed-agents-2026-04-01"},
+    )
 
     # List existing custom skills so we can detect and reuse any prior uploads.
     # Skills API enforces unique display_title, so retrying with the same title

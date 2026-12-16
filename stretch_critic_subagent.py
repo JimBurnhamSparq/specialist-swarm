@@ -60,7 +60,8 @@ def main() -> None:
     # Create the critic
     critic = client.beta.agents.create(
         name="Deal Desk Critic",
-        model="claude-opus-4-7",  # The critic needs to be sharp
+        # The critic needs to be sharp. Same override as the coordinator.
+        model=os.environ.get("COORDINATOR_MODEL", "claude-opus-4-7"),
         system=CRITIC_SYSTEM,
         tools=[{"type": "agent_toolset_20260401"}],
         metadata={

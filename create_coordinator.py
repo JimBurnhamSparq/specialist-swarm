@@ -88,9 +88,15 @@ def main() -> None:
 
     coordinator = client.beta.agents.create(
         name="Deal Desk Senior Partner",
-        model="claude-opus-4-7",  # Coordinator deserves the most capable model
+        # Coordinator deserves the most capable model. Override with
+        # COORDINATOR_MODEL if your workspace doesn't have this ID.
+        model=os.environ.get("COORDINATOR_MODEL", "claude-opus-4-7"),
         system=COORDINATOR_SYSTEM,
         tools=[{"type": "agent_toolset_20260401"}],
+        # The coordinator produces the final Word doc, so it needs Anthropic's
+        # pre-built docx skill. upload_skills.py only attaches custom skills to
+        # specialists, so without this the coordinator falls back to markdown.
+        skills=[{"type": "anthropic", "skill_id": "docx", "version": "latest"}],
         multiagent={
             "type": "coordinator",
             "agents": [

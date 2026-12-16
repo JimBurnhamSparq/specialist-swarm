@@ -21,11 +21,15 @@ from pathlib import Path
 from anthropic import Anthropic
 
 
+# Model IDs are overridable so a workspace without these exact IDs can still run.
+SPECIALIST_MODEL = os.environ.get("SPECIALIST_MODEL", "claude-sonnet-4-6")
+ANALYST_MODEL = os.environ.get("ANALYST_MODEL", "claude-haiku-4-5-20251001")
+
 SPECIALISTS = [
     {
         "key": "pricing",
         "name": "Pricing Specialist",
-        "model": "claude-sonnet-4-6",
+        "model": SPECIALIST_MODEL,
         "system": (
             "You are the Pricing Specialist in a Deal Desk. Your job is to "
             "recommend commercial terms for inbound RFPs.\n\n"
@@ -44,7 +48,7 @@ SPECIALISTS = [
     {
         "key": "legal",
         "name": "Legal Reviewer",
-        "model": "claude-sonnet-4-6",
+        "model": SPECIALIST_MODEL,
         "system": (
             "You are the Legal Reviewer in a Deal Desk. Your job is to read "
             "an RFP and flag every clause that conflicts with our standard "
@@ -64,7 +68,7 @@ SPECIALISTS = [
     {
         "key": "technical_fit",
         "name": "Technical Fit Specialist",
-        "model": "claude-sonnet-4-6",
+        "model": SPECIALIST_MODEL,
         "system": (
             "You are the Technical Fit Specialist. You decide whether our "
             "product actually does what the RFP asks for.\n\n"
@@ -82,7 +86,7 @@ SPECIALISTS = [
     {
         "key": "competitive",
         "name": "Competitive Intel Analyst",
-        "model": "claude-haiku-4-5-20251001",  # Cheaper for a quick analyst lookup
+        "model": ANALYST_MODEL,  # Cheaper for a quick analyst lookup
         "system": (
             "You are the Competitive Intel Analyst. You identify who else "
             "is likely competing for this RFP and how we should position.\n\n"
