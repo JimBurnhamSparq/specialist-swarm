@@ -27,7 +27,9 @@ from anthropic.lib import files_from_dir
 # shark-tank-voice is shared so the whole panel speaks in one voice.
 SKILL_TO_AGENTS = {
     "pricing-playbook": ["pricing"],
-    "legal-checklist":  ["legal"],
+    # The legal_* voters exist only after stretch_legal_vote.py; skipped otherwise.
+    "legal-checklist":  ["legal", "legal_conservative", "legal_balanced",
+                         "legal_aggressive"],
     "competitive-intel": ["competitive"],
     "shark-tank-voice": ["coordinator", "pricing", "legal", "technical_fit",
                          "competitive", "critic"],
